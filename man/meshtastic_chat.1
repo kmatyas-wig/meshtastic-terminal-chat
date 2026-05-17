@@ -1,0 +1,175 @@
+.TH MESHTASTIC_CHAT 1 "2026\-05\-16" "0.2 beta" "Meshtastic Terminal Chat"
+.SH NAME
+meshtastic_chat \- single\-terminal Meshtastic chat client
+.SH SYNOPSIS
+.B meshtastic_chat.py
+[\fB\-\-channel\fR \fIN\fR]
+[\fB\-\-serial\-dev\fR \fIDEV\fR]
+[\fB\-\-vt100\fR | \fB\-\-no\-vt100\fR]
+.SH DESCRIPTION
+.B meshtastic_chat.py
+is a full\-screen terminal chat application for communicating over a
+Meshtastic mesh radio network via a locally attached serial device.
+.PP
+The screen is divided into three areas:
+.TP
+.B Top
+Scrolling message log \(em received messages, sent messages, ACK/ERR notices,
+and replayed history from the local SQLite database.
+.TP
+.B Middle
+Status bar showing the active channel index, channel name and encryption
+state, device path, connection status, and scroll indicator.
+Messages arriving on inactive channels are not displayed but are silently
+logged and counted; the count appears as
+.I ch:n
+badges (e.g.\&
+.IR "1:4 3:2" )
+meaning 4 new messages on channel 1 and 2 on channel 3.
+The counter resets when you switch to that channel.
+.TP
+.B Bottom
+Input line.
+Type a message and press
+.B Enter
+to send it, or type a slash command (see
+.BR "SLASH COMMANDS" )
+and press
+.BR Enter .
+.SH OPTIONS
+.TP
+.BI \-\-channel " N"
+Start on channel index
+.IR N .
+Overrides the
+.B default_channel
+setting in the configuration file.
+.TP
+.BI \-\-serial\-dev " DEV"
+Serial device to use (e.g.\&
+.IR /dev/ttyUSB0 ).
+Overrides the
+.B device
+setting in the configuration file.
+.TP
+.B \-\-vt100
+Enable VT100 mode: no colours, only reverse video for the status bar and
+bold for the prompt.
+Suitable for old hardware terminals.
+Overrides the
+.B vt100
+setting in the configuration file.
+.TP
+.B \-\-no\-vt100
+Force colour mode, overriding a
+.B vt100 = true
+entry in the configuration file.
+.SH KEY BINDINGS
+.TP
+.B Enter
+Send the typed message, or run the slash command on the input line.
+.TP
+.B Ctrl\-P
+Scroll the message area up one line.
+.TP
+.B Ctrl\-N
+Scroll the message area down one line.
+.TP
+.B Tab
+Complete a partially typed slash command.
+.TP
+.BR Ctrl\-Q ", " Ctrl\-C
+Quit the application.
+.SH SLASH COMMANDS
+Slash commands are typed on the input line and executed with
+.BR Enter .
+.TP
+.B /help
+List available commands with a short description, followed by key bindings.
+.TP
+.B /channels
+List channels configured on the device, with index, name, encryption state,
+and an asterisk marking the currently active channel.
+.TP
+.BI /channel " N"
+Switch the active channel to index
+.IR N .
+.TP
+.BR "/nodes " [ active | seen | all ]
+List known mesh nodes, showing node ID, short name, long name, hardware model,
+and time last heard.
+Three filter levels are available:
+.RS
+.TP
+.B active
+Nodes heard within the last hour (default when no argument is given).
+.TP
+.B seen
+Nodes heard at least once (non-null last-heard timestamp).
+.TP
+.B all
+Every node in the device's node database, including those never heard.
+.RE
+The local node always appears regardless of the filter.
+.TP
+.B /resend
+Resend the last message that was sent on the currently active channel.
+.TP
+.B /cleardb
+Delete all messages from the local SQLite database.
+The current session's display is not affected; only stored history is removed.
+.TP
+.B /exit
+Quit the application.
+.SH CONFIGURATION
+On first launch a configuration directory and file are created at
+.IR ~/.meshtastic_chat/config .
+The file uses
+.I key = value
+syntax; lines beginning with
+.B #
+are comments.
+.PP
+Available keys:
+.TP
+.B device
+Path to the serial device.
+Default:
+.IR /dev/ttyUSB0 .
+.TP
+.B default_channel
+Channel index to activate on startup.
+Default:
+.IR 0 .
+.TP
+.B vt100
+Set to
+.B true
+to enable VT100 (no\-colour) mode by default.
+Default:
+.IR false .
+.PP
+Command\-line options override the configuration file on a per\-option basis.
+.SH FILES
+.TP
+.I ~/.meshtastic_chat/config
+User configuration file.
+.TP
+.IB ~/.meshtastic_chat/log_ XXXXXXXX .db
+SQLite database storing message history for the device with node number
+.IR XXXXXXXX .
+.SH NOTES
+The program requires the serial device to be accessible by the current user.
+On most Linux systems this means the user must belong to the
+.B dialout
+or
+.B uucp
+group.
+.PP
+.BR brltty (8)
+is known to claim Meshtastic USB devices.
+Disable or mask it before running this program if it is not needed.
+.SH AUTHOR
+M. Koniorczyk, assisted by Claude Sonnet (Anthropic).
+.SH SEE ALSO
+.BR meshtastic (1)

@@ -1,0 +1,10 @@
+# Meshtastic chat configuration
+
+# Serial device
+device = /dev/ttyUSB0
+
+# Default channel index
+default_channel = 0
+
+# VT100 mode: no colours, compatible with old hardware terminals (true/false)
+vt100 = false

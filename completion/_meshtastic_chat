@@ -1,0 +1,20 @@
+#compdef meshtastic_chat.py
+# Zsh completion for meshtastic_chat.py
+# Copy to a directory on $fpath, e.g. ~/.zsh/completions/_meshtastic_chat
+
+_meshtastic_chat_serial_devs() {
+    local -a devs
+    devs=( /dev/ttyUSB*(N) /dev/ttyACM*(N) )
+    _describe 'serial device' devs
+}
+
+_meshtastic_chat() {
+    _arguments -s \
+        '--channel[channel index to start on]:channel number' \
+        '--serial-dev[serial device path]:serial device:_meshtastic_chat_serial_devs' \
+        '--vt100[enable VT100 mode (no colours)]' \
+        '--no-vt100[force colour mode]' \
+        '--help[show help message]'
+}
+
+_meshtastic_chat "$@"

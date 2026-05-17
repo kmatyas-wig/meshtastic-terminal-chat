@@ -1,0 +1,170 @@
+#+OPTIONS: ^:nil
+#+TITLE: Simple terminal chat using a serial Meshtastic device
+#+AUTHOR: M. Koniorczyk, assisted by Claude Sonnet (Anthropic)
+
+Version: 0.2 beta, 2026-05-16
+
+This is a terminal (TUI) application to use a USB LORA radio for
+Meshtastic chatting.
+
+It is motivated by the [[https://github.com/brad28b/meshtastic-cli-receive-text][meshtastic-cli-receive-text]], basically this
+project started by rewriting that one, but became more complex.
+
+This code is intended for enthusiast who understand what they are
+doing, no warranty use at your own risk.
+
+Please also note: I use Linux, and for the time being I do not care
+about users of other platforms. Maybe later it will be tested on other
+platforms, too.
+
+* Install
+
+1. Create a Python venv and activate it.
+   (Probably you've already done so if you are using Meshtastic CLI)
+2. Install requirements:
+   #+BEGIN_SRC bash
+   pip3 install -r requirements.txt
+   #+END_SRC
+3. Ensure that your device works with the CLI.
+   This should give your device settings.
+   #+BEGIN_SRC bash
+   meshtastic -s --info
+   #+END_SRC
+   (Typically it has to be plugged in, and you should be a member of
+   the ~dialout~ or ~dip~ groups.)
+
+Note: brltty tends to conflict with Meshtastic USB devices.
+If you don't need brltty, it is better disabled before using these.
+
+* Use
+
+** Single-terminal chat (recommended)
+
+Run the main program:
+#+BEGIN_SRC bash
+  ./meshtastic_chat.py --channel 4
+#+END_SRC
+
+The screen is divided into three areas:
+- *Top*: scrolling message log (received messages, sent messages, ACK/ERR notices)
+- *Middle*: status bar showing the active channel, device, and connection state.
+  Messages arriving on inactive channels are not displayed, but counted:
+  e.g. ~1:4 3:2~ means 4 new messages on channel 1 and 2 on channel 3.
+  The counter resets when you switch to that channel.
+- *Bottom*: input line — type a message and press Enter to send
+
+Key bindings:
+| Key    | Action                        |
+|--------+-------------------------------|
+| Enter  | Send message or run command   |
+| Ctrl+P | Scroll message area up        |
+| Ctrl+N | Scroll message area down      |
+| Tab    | Complete ~/ commands~         |
+| Ctrl+Q | Quit                          |
+| Ctrl+C | Quit                          |
+
+*** Command-line options
+
+| Option             | Description                                        |
+|--------------------+----------------------------------------------------|
+| ~--channel N~      | Start on channel N                                 |
+| ~--serial-dev DEV~ | Serial device (default ~/dev/ttyUSB0~)             |
+| ~--vt100~          | VT100 mode: no colours, for old hardware terminals |
+| ~--no-vt100~       | Force colour mode (overrides config)               |
+
+Note: the vt100 mode has not yet been tested.  Please consider it as
+functional after it gets tested on my VIDEOTON VDX 52600 device (1987).
+(TODO)
+
+*** Slash commands
+
+Type a command in the input line and press Enter.
+
+| Command                                | Description                                    |
+|----------------------------------------+------------------------------------------------|
+| ~/help~                                | List available commands and key bindings       |
+| ~/channels~                            | List channels on the device                    |
+| ~/channel N~                           | Switch to channel N                            |
+| ~/nodes [active\vert{}seen\vert{}all]~ | List nodes (default: ~active~)                 |
+| ~/resend~                              | Resend the last message on the current channel |
+| ~/cleardb~                             | Delete all messages from the local database    |
+| ~/exit~                                | Quit the application                           |
+
+The ~/nodes~ filter levels:
+- ~active~ — nodes heard in the last hour (default)
+- ~seen~   — nodes heard at least once
+- ~all~    — all nodes in the device database
+
+** Shell completion
+
+Completion scripts for the command-line options are provided in the
+~completion/~ directory.
+
+*** Bash
+
+#+BEGIN_SRC bash
+source /path/to/completion/meshtastic_chat.bash
+#+END_SRC
+
+Or copy it to ~/etc/bash_completion.d/~ for system-wide availability.
+
+*** Zsh
+
+Add the ~completion/~ directory to ~$fpath~ before calling ~compinit~:
+
+#+BEGIN_SRC zsh
+fpath=(/path/to/completion $fpath)
+autoload -Uz compinit && compinit
+#+END_SRC
+
+Or copy ~completion/_meshtastic_chat~ to any directory already on ~$fpath~
+(e.g.\ ~~/.zsh/completions/~).
+
+** Man page
+
+A man page is provided in ~man/meshtastic_chat.1~.
+To read it without installing:
+
+#+BEGIN_SRC bash
+man man/meshtastic_chat.1
+#+END_SRC
+
+To install it for the current user:
+
+#+BEGIN_SRC bash
+mkdir -p ~/.local/share/man/man1
+cp man/meshtastic_chat.1 ~/.local/share/man/man1/
+mandb -u   # update the user's man database (if mandb is available)
+#+END_SRC
+
+** Configuration file
+
+On first launch a config file is created at ~$HOME/.meshtastic_chat/config~.
+It is a plain text file with ~key = value~ entries and ~#~ comments:
+
+#+BEGIN_SRC conf
+# Serial device
+device = /dev/ttyUSB0
+
+# Default channel index
+default_channel = 0
+
+# VT100 mode (true/false)
+vt100 = false
+#+END_SRC
+
+Command-line options override the config file on a per-option basis, so
+e.g. specifying ~--channel 2~ uses the device from the config while
+switching to channel 2.
+
+* Files
+
+- ~meshtastic_chat.py~              :: single-terminal TUI chat application
+- ~example_config~                  :: annotated example configuration file
+- ~LICENSE~                         :: MIT licence
+- ~man/meshtastic_chat.1~           :: Unix man page
+- ~completion/meshtastic_chat.bash~ :: Bash tab-completion script
+- ~completion/_meshtastic_chat~     :: Zsh tab-completion script
+- ~meshtastic_cheat_sheet.org~      :: CLI cheat sheet, maybe of some use
+- ~README.org~                      :: this file
+- ~requirements.txt~                :: Python requirements
